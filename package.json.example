@@ -1,0 +1,28 @@
+{
+  "name": "mcp-process-manager",
+  "version": "1.0.0",
+  "description": "Production-ready process manager for MCP servers",
+  "main": "processManager.ts",
+  "scripts": {
+    "test": "ts-node processManager.test.ts",
+    "examples": "ts-node processManager.examples.ts",
+    "build": "tsc",
+    "dev": "ts-node-dev --respawn processManager.examples.ts"
+  },
+  "keywords": [
+    "process-manager",
+    "child-process",
+    "supervisor",
+    "mcp",
+    "typescript"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "ts-node": "^10.9.0",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {}
+}

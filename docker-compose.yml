@@ -1,0 +1,97 @@
+# ============================================
+# OneRing MCP Hub - Docker Compose Configuration
+# ============================================
+# Production-ready deployment configuration
+# ============================================
+
+version: '3.8'
+
+services:
+  onering:
+    # Service name
+    container_name: onering-mcp-hub
+
+    # Build configuration
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # Build-time arguments (if needed)
+      args:
+        NODE_ENV: production
+
+    # Image name
+    image: onering-mcp:latest
+
+    # Port mapping - Host:Container
+    ports:
+      - "9000:9000"
+
+    # Environment file
+    env_file:
+      - .env
+
+    # Additional environment variables (override .env if needed)
+    environment:
+      - NODE_ENV=production
+      - PORT=9000
+      - DB_PATH=/app/data/onering.sqlite
+
+    # Volume mounts
+    volumes:
+      # SQLite database persistence
+      - ./data:/app/data
+      # Optional: Custom configuration
+      # - ./config:/app/config:ro
+
+    # Restart policy
+    restart: unless-stopped
+
+    # Health check (matches Dockerfile HEALTHCHECK)
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://localhost:9000/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})\" || exit 1"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 40s
+
+    # Resource limits (adjust based on your needs)
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+
+    # Security options
+    security_opt:
+      - no-new-privileges:true
+
+    # Read-only root filesystem (except mounted volumes)
+    # Uncomment if application doesn't need to write to filesystem
+    # read_only: true
+
+    # Logging configuration
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    # Network configuration
+    networks:
+      - onering-network
+
+# Network definition
+networks:
+  onering-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+
+# Volume definitions (optional - using bind mounts instead)
+# volumes:
+#   onering-data:
+#     driver: local

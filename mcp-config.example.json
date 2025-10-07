@@ -1,0 +1,88 @@
+{
+  "servers": [
+    {
+      "name": "filesystem",
+      "enabled": true,
+      "transport": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "${HOME}/Documents"
+      ],
+      "env": {
+        "LOG_LEVEL": "info"
+      },
+      "healthCheck": {
+        "enabled": true,
+        "interval": 30
+      }
+    },
+    {
+      "name": "github",
+      "enabled": false,
+      "transport": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-github"
+      ],
+      "env": {
+        "GITHUB_TOKEN": "${GITHUB_TOKEN}",
+        "LOG_LEVEL": "info"
+      },
+      "healthCheck": {
+        "enabled": true,
+        "interval": 60
+      }
+    },
+    {
+      "name": "postgres",
+      "enabled": false,
+      "transport": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-postgres"
+      ],
+      "env": {
+        "DATABASE_URL": "${DATABASE_URL}"
+      }
+    },
+    {
+      "name": "memory",
+      "enabled": true,
+      "transport": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-memory"
+      ],
+      "healthCheck": {
+        "enabled": true,
+        "interval": 45
+      }
+    },
+    {
+      "name": "custom-server",
+      "enabled": false,
+      "transport": "stdio",
+      "command": "node",
+      "args": [
+        "${HOME}/my-servers/custom-mcp.js"
+      ],
+      "env": {
+        "PORT": "3000",
+        "NODE_ENV": "production"
+      }
+    }
+  ],
+  "logging": {
+    "level": "info",
+    "file": "/var/log/mcp-servers.log"
+  },
+  "monitoring": {
+    "enabled": true,
+    "interval": 30
+  }
+}
