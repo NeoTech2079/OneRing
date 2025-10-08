@@ -31,6 +31,7 @@ MCP adoption is growing rapidly, but managing multiple servers is cumbersome. On
 - ✅ **Process Supervision** - Automatic restart and recovery for stdio servers
 - ✅ **Health Status API** - Detailed health endpoints for monitoring and alerting
 - ✅ **Stderr Logging** - Capture and expose stderr output for debugging stdio servers
+- ✅ **WebSocket Real-Time Updates** - Live event streaming for server changes, health updates, and logs
 
 ### Security & Reliability
 - ✅ **Admin Token Authentication** - Secure management endpoints with constant-time comparison
@@ -406,6 +407,51 @@ Management API endpoints require authentication via the `X-Admin-Token` header:
 ```bash
 curl -H "X-Admin-Token: your-secure-token" http://localhost:9000/api/servers
 ```
+
+---
+
+### WebSocket Real-Time Updates
+
+OneRing provides WebSocket support for real-time event streaming. Connect to receive instant notifications about server changes, health updates, and new logs.
+
+**WebSocket URL:**
+```
+ws://localhost:9000/ws
+```
+
+**Quick Start:**
+```javascript
+const ws = new WebSocket('ws://localhost:9000/ws');
+
+ws.onopen = () => {
+  // Authenticate (required within 5 seconds)
+  ws.send(JSON.stringify({
+    type: 'auth',
+    token: 'your-admin-token'
+  }));
+};
+
+ws.onmessage = (event) => {
+  const message = JSON.parse(event.data);
+  console.log('Event:', message.type, message.data);
+};
+```
+
+**Event Types:**
+- `server:added`, `server:updated`, `server:deleted` - Server changes
+- `server:enabled`, `server:disabled` - Server status changes
+- `health:update` - Health check results (every 30-60s)
+- `log:new` - New request logs
+
+**Features:**
+- Message-based authentication (secure, no tokens in URLs)
+- Automatic heartbeat/ping-pong mechanism
+- Per-IP connection limits (default: 10)
+- Exponential backoff reconnection support
+
+**Complete Documentation:** See [docs/WEBSOCKET.md](docs/WEBSOCKET.md) for detailed guide, examples, and best practices.
+
+**Browser Example:** Open `examples/websocket-client.html` in your browser for a live demo.
 
 ---
 

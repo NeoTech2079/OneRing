@@ -199,6 +199,14 @@ export class HealthCheckManager extends EventEmitter {
     // Emit status update event
     this.safeEmit('healthCheck', status);
 
+    // Broadcast health update via WebSocket
+    try {
+      const { broadcastEvent } = require('./websocket');
+      broadcastEvent('health:update', status);
+    } catch (error) {
+      // Silently fail if WebSocket not available
+    }
+
     // Log status change
     if (previousStatus && previousStatus.healthy !== healthy) {
       if (healthy) {

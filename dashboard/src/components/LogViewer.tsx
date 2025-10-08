@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, Filter, RefreshCw } from 'lucide-react';
+import { Download, RefreshCw } from 'lucide-react';
 import { useLogs } from '@/hooks/useLogs';
 import { apiClient } from '@/lib/api';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/Card';
@@ -15,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from './ui/Table';
-import { formatDate, formatLatency, exportToCsv } from '@/lib/utils';
+import { formatDate, formatLatency } from '@/lib/utils';
 import type { LogFilters } from '@/lib/types';
 
 export function LogViewer() {

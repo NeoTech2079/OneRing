@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OneRing WebSocket Client</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+
+        h1 {
+            color: #333;
+            border-bottom: 3px solid #4CAF50;
+            padding-bottom: 10px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .connection-status {
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .connected {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .disconnected {
+            background-color: #f44336;
+            color: white;
+        }
+
+        .connecting {
+            background-color: #ff9800;
+            color: white;
+        }
+
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0 15px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+
+        button:hover {
+            background-color: #45a049;
+        }
+
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        .disconnect-btn {
+            background-color: #f44336;
+        }
+
+        .disconnect-btn:hover {
+            background-color: #da190b;
+        }
+
+        #events {
+            max-height: 500px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 10px;
+            background-color: #fafafa;
+        }
+
+        .event {
+            padding: 8px;
+            margin-bottom: 8px;
+            border-left: 4px solid #2196F3;
+            background-color: white;
+            border-radius: 2px;
+        }
+
+        .event-server {
+            border-left-color: #4CAF50;
+        }
+
+        .event-health {
+            border-left-color: #ff9800;
+        }
+
+        .event-log {
+            border-left-color: #9c27b0;
+        }
+
+        .event-error {
+            border-left-color: #f44336;
+        }
+
+        .event-time {
+            color: #666;
+            font-size: 12px;
+        }
+
+        .event-type {
+            font-weight: bold;
+            color: #2196F3;
+            margin-right: 10px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #4CAF50;
+        }
+
+        .stat-label {
+            color: #666;
+            margin-top: 5px;
+        }
+
+        pre {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔗 OneRing MCP Hub - WebSocket Client</h1>
+
+    <div class="container">
+        <h2>Connection</h2>
+        <div id="status" class="connection-status disconnected">Disconnected</div>
+
+        <label for="wsUrl">WebSocket URL:</label>
+        <input type="text" id="wsUrl" value="ws://localhost:9000/ws" placeholder="ws://localhost:9000/ws">
+
+        <label for="adminToken">Admin Token:</label>
+        <input type="password" id="adminToken" placeholder="Enter your admin token">
+
+        <button id="connectBtn" onclick="connect()">Connect</button>
+        <button id="disconnectBtn" onclick="disconnect()" disabled class="disconnect-btn">Disconnect</button>
+        <button onclick="clearEvents()">Clear Events</button>
+    </div>
+
+    <div class="container">
+        <h2>Statistics</h2>
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value" id="eventCount">0</div>
+                <div class="stat-label">Total Events</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="serverEvents">0</div>
+                <div class="stat-label">Server Events</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="healthEvents">0</div>
+                <div class="stat-label">Health Updates</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="logEvents">0</div>
+                <div class="stat-label">Log Events</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h2>Real-time Events</h2>
+        <div id="events"></div>
+    </div>
+
+    <script>
+        let ws = null;
+        let authenticated = false;
+        let pingInterval = null;
+        let reconnectAttempts = 0;
+        let maxReconnectAttempts = 5;
+
+        // Statistics
+        let stats = {
+            total: 0,
+            server: 0,
+            health: 0,
+            log: 0
+        };
+
+        function updateStatus(status, message) {
+            const statusEl = document.getElementById('status');
+            statusEl.className = `connection-status ${status}`;
+            statusEl.textContent = message;
+        }
+
+        function updateStats() {
+            document.getElementById('eventCount').textContent = stats.total;
+            document.getElementById('serverEvents').textContent = stats.server;
+            document.getElementById('healthEvents').textContent = stats.health;
+            document.getElementById('logEvents').textContent = stats.log;
+        }
+
+        function addEvent(type, data, category = 'info') {
+            stats.total++;
+            if (type.startsWith('server:')) stats.server++;
+            if (type.startsWith('health:')) stats.health++;
+            if (type.startsWith('log:')) stats.log++;
+            updateStats();
+
+            const eventsDiv = document.getElementById('events');
+            const eventDiv = document.createElement('div');
+            eventDiv.className = `event event-${category}`;
+
+            const time = new Date().toLocaleTimeString();
+            const dataStr = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+
+            eventDiv.innerHTML = `
+                <div class="event-time">${time}</div>
+                <span class="event-type">${type}</span>
+                <pre>${dataStr}</pre>
+            `;
+
+            eventsDiv.insertBefore(eventDiv, eventsDiv.firstChild);
+
+            // Keep only last 100 events
+            while (eventsDiv.children.length > 100) {
+                eventsDiv.removeChild(eventsDiv.lastChild);
+            }
+        }
+
+        function connect() {
+            const url = document.getElementById('wsUrl').value;
+            const token = document.getElementById('adminToken').value;
+
+            if (!token) {
+                alert('Please enter an admin token');
+                return;
+            }
+
+            updateStatus('connecting', 'Connecting...');
+            document.getElementById('connectBtn').disabled = true;
+
+            try {
+                ws = new WebSocket(url);
+
+                ws.onopen = () => {
+                    console.log('Connected to WebSocket');
+                    updateStatus('connecting', 'Connected - Authenticating...');
+
+                    // Send authentication
+                    ws.send(JSON.stringify({
+                        type: 'auth',
+                        token: token
+                    }));
+                };
+
+                ws.onmessage = (event) => {
+                    try {
+                        const message = JSON.parse(event.data);
+                        handleMessage(message);
+                    } catch (error) {
+                        console.error('Error parsing message:', error);
+                    }
+                };
+
+                ws.onclose = (event) => {
+                    console.log('Disconnected:', event.code, event.reason);
+                    authenticated = false;
+                    stopPing();
+                    updateStatus('disconnected', `Disconnected (${event.code})`);
+                    document.getElementById('connectBtn').disabled = false;
+                    document.getElementById('disconnectBtn').disabled = true;
+
+                    // Attempt reconnection
+                    if (reconnectAttempts < maxReconnectAttempts) {
+                        reconnectAttempts++;
+                        const delay = Math.min(1000 * Math.pow(2, reconnectAttempts), 30000);
+                        addEvent('system', `Reconnecting in ${delay}ms (attempt ${reconnectAttempts}/${maxReconnectAttempts})`, 'info');
+                        setTimeout(() => connect(), delay);
+                    }
+                };
+
+                ws.onerror = (error) => {
+                    console.error('WebSocket error:', error);
+                    addEvent('error', 'Connection error', 'error');
+                };
+
+            } catch (error) {
+                console.error('Connection error:', error);
+                updateStatus('disconnected', 'Connection failed');
+                document.getElementById('connectBtn').disabled = false;
+            }
+        }
+
+        function disconnect() {
+            if (ws) {
+                stopPing();
+                ws.close();
+                ws = null;
+                authenticated = false;
+                reconnectAttempts = maxReconnectAttempts; // Prevent auto-reconnect
+            }
+        }
+
+        function handleMessage(message) {
+            switch (message.type) {
+                case 'auth:success':
+                    console.log('Authentication successful');
+                    authenticated = true;
+                    reconnectAttempts = 0; // Reset reconnect counter
+                    updateStatus('connected', 'Connected & Authenticated');
+                    document.getElementById('disconnectBtn').disabled = false;
+                    addEvent('auth:success', 'Successfully authenticated', 'info');
+                    startPing();
+                    break;
+
+                case 'error':
+                    console.error('Server error:', message.message);
+                    addEvent('error', message.message, 'error');
+                    break;
+
+                case 'pong':
+                    // Heartbeat response
+                    break;
+
+                case 'server:added':
+                    addEvent('server:added', message.data, 'server');
+                    break;
+
+                case 'server:updated':
+                    addEvent('server:updated', message.data, 'server');
+                    break;
+
+                case 'server:deleted':
+                    addEvent('server:deleted', message.data, 'server');
+                    break;
+
+                case 'server:enabled':
+                    addEvent('server:enabled', message.data, 'server');
+                    break;
+
+                case 'server:disabled':
+                    addEvent('server:disabled', message.data, 'server');
+                    break;
+
+                case 'health:update':
+                    addEvent('health:update', {
+                        server: message.data.serverName,
+                        healthy: message.data.healthy,
+                        consecutiveFailures: message.data.consecutiveFailures
+                    }, 'health');
+                    break;
+
+                case 'log:new':
+                    addEvent('log:new', {
+                        server: message.data.server_name,
+                        method: message.data.method,
+                        success: message.data.success,
+                        executionTime: message.data.execution_time_ms
+                    }, 'log');
+                    break;
+
+                default:
+                    console.log('Unknown message type:', message.type);
+                    addEvent('unknown', message, 'info');
+            }
+        }
+
+        function startPing() {
+            stopPing();
+            pingInterval = setInterval(() => {
+                if (authenticated && ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify({ type: 'ping' }));
+                }
+            }, 30000); // Ping every 30 seconds
+        }
+
+        function stopPing() {
+            if (pingInterval) {
+                clearInterval(pingInterval);
+                pingInterval = null;
+            }
+        }
+
+        function clearEvents() {
+            document.getElementById('events').innerHTML = '';
+            stats = { total: 0, server: 0, health: 0, log: 0 };
+            updateStats();
+        }
+
+        // Auto-connect if token is stored
+        window.addEventListener('load', () => {
+            const storedToken = localStorage.getItem('oneringAdminToken');
+            if (storedToken) {
+                document.getElementById('adminToken').value = storedToken;
+            }
+        });
+
+        // Save token to localStorage on connect
+        document.getElementById('connectBtn').addEventListener('click', () => {
+            const token = document.getElementById('adminToken').value;
+            if (token) {
+                localStorage.setItem('oneringAdminToken', token);
+            }
+        });
+
+        // Handle page unload
+        window.addEventListener('beforeunload', () => {
+            if (ws) {
+                ws.close();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from './ui/Table';
-import { formatRelativeTime, getStatusColor, getStatusBgColor } from '@/lib/utils';
+import { formatRelativeTime } from '@/lib/utils';
 
 export function HealthMonitor() {
   const { data: summary, isLoading: summaryLoading } = useHealthSummary();

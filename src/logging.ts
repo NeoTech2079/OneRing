@@ -163,6 +163,17 @@ class LogManager {
 
       insertMany(batch);
       console.log(`[LogManager] Flushed ${batch.length} log entries`);
+
+      // Broadcast new logs via WebSocket
+      try {
+        // Dynamic import to avoid circular dependency
+        const { broadcastEvent } = require('./websocket');
+        for (const log of batch) {
+          broadcastEvent('log:new', log);
+        }
+      } catch (error) {
+        // Silently fail if WebSocket not available
+      }
     } catch (error) {
       console.error('[LogManager] Error flushing logs:', error);
       // Re-add failed batch to queue

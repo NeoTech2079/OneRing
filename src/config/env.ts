@@ -5,6 +5,8 @@ interface EnvConfig {
   nodeEnv: string;
   allowedOrigins: string[];
   secretsMasterPassword?: string;
+  wsMaxConnectionsPerIP: number;
+  wsHeartbeatInterval: number;
 }
 
 export function validateEnv(): EnvConfig {
@@ -35,6 +37,17 @@ export function validateEnv(): EnvConfig {
   const allowedOrigins = process.env.ALLOWED_ORIGINS
     ? process.env.ALLOWED_ORIGINS.split(',').map(origin => origin.trim())
     : [];
+
+  // WebSocket configuration
+  const wsMaxConnectionsPerIP = parseInt(process.env.WS_MAX_CONNECTIONS_PER_IP || '10', 10);
+  if (isNaN(wsMaxConnectionsPerIP) || wsMaxConnectionsPerIP < 1 || wsMaxConnectionsPerIP > 100) {
+    console.warn('[Config] WARNING: WS_MAX_CONNECTIONS_PER_IP should be between 1 and 100, using default: 10');
+  }
+
+  const wsHeartbeatInterval = parseInt(process.env.WS_HEARTBEAT_INTERVAL || '30000', 10);
+  if (isNaN(wsHeartbeatInterval) || wsHeartbeatInterval < 5000 || wsHeartbeatInterval > 120000) {
+    console.warn('[Config] WARNING: WS_HEARTBEAT_INTERVAL should be between 5000 and 120000ms, using default: 30000');
+  }
 
   // Secrets master password (optional but recommended)
   const secretsMasterPassword = process.env.SECRETS_MASTER_PASSWORD;
@@ -72,6 +85,8 @@ export function validateEnv(): EnvConfig {
     nodeEnv,
     allowedOrigins,
     secretsMasterPassword,
+    wsMaxConnectionsPerIP,
+    wsHeartbeatInterval,
   };
 
   console.log('[Config] Environment validated successfully');
@@ -80,6 +95,8 @@ export function validateEnv(): EnvConfig {
   console.log(`[Config] Database Path: ${config.dbPath}`);
   console.log(`[Config] CORS Origins: ${config.allowedOrigins.length > 0 ? config.allowedOrigins.join(', ') : 'All (development mode)'}`);
   console.log(`[Config] Secrets Management: ${secretsMasterPassword ? 'Enabled' : 'Disabled'}`);
+  console.log(`[Config] WebSocket Max Connections/IP: ${config.wsMaxConnectionsPerIP}`);
+  console.log(`[Config] WebSocket Heartbeat Interval: ${config.wsHeartbeatInterval}ms`);
 
   return config;
 }

@@ -111,6 +111,15 @@ export function addServer(input: CreateServerInput): MCPServer {
   }
 
   console.log(`[Registry] Server "${input.name}" added successfully`);
+
+  // Broadcast server added event via WebSocket
+  try {
+    const { broadcastEvent } = require('./websocket');
+    broadcastEvent('server:added', server);
+  } catch (error) {
+    // Silently fail if WebSocket not available
+  }
+
   return server;
 }
 
@@ -203,6 +212,19 @@ export function updateServer(name: string, updates: UpdateServerInput): MCPServe
   }
 
   console.log(`[Registry] Server "${name}" updated successfully`);
+
+  // Broadcast appropriate event based on update type
+  try {
+    const { broadcastEvent } = require('./websocket');
+    if (updates.enabled !== undefined) {
+      broadcastEvent(updates.enabled ? 'server:enabled' : 'server:disabled', updated);
+    } else {
+      broadcastEvent('server:updated', updated);
+    }
+  } catch (error) {
+    // Silently fail if WebSocket not available
+  }
+
   return updated;
 }
 
@@ -217,6 +239,15 @@ export function deleteServer(name: string): boolean {
   }
 
   console.log(`[Registry] Server "${name}" deleted successfully`);
+
+  // Broadcast server deleted event via WebSocket
+  try {
+    const { broadcastEvent } = require('./websocket');
+    broadcastEvent('server:deleted', { name });
+  } catch (error) {
+    // Silently fail if WebSocket not available
+  }
+
   return true;
 }
 

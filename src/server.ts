@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
+import { createServer, Server as HttpServer } from 'http';
 import { initDatabase, closeDatabase } from './db';
 import serversRouter from './routes/servers';
 import healthRouter from './routes/health';
@@ -14,6 +15,7 @@ import { validateEnv } from './config/env';
 import { getHealthCheckManager, shutdownHealthCheckManager } from './healthCheck';
 import { getLogManager, shutdownLogManager } from './logging';
 import { mcpRequestLogger } from './middleware/requestLogger';
+import { initializeWebSocket, shutdownWebSocket } from './websocket';
 
 // Load environment variables
 dotenv.config();
@@ -198,8 +200,21 @@ function startServer() {
     healthCheck.start();
     console.log('[Server] Health check manager started');
 
+    // Create HTTP server
+    const httpServer: HttpServer = createServer(app);
+
+    // Initialize WebSocket server
+    initializeWebSocket(httpServer, {
+      adminToken: config.adminToken,
+      maxConnectionsPerIP: config.wsMaxConnectionsPerIP,
+      authTimeoutMs: 5000,
+      heartbeatIntervalMs: config.wsHeartbeatInterval,
+      heartbeatTimeoutMs: config.wsHeartbeatInterval + 5000,
+    });
+    console.log('[Server] WebSocket server initialized');
+
     // Start listening
-    app.listen(PORT, () => {
+    httpServer.listen(PORT, () => {
       console.log('');
       console.log('═══════════════════════════════════════════════════════');
       console.log('  🔗 OneRing MCP Hub - Started Successfully');
@@ -210,6 +225,7 @@ function startServer() {
       console.log(`  🏥 Health API:        http://localhost:${PORT}/api/health`);
       console.log(`  📊 Analytics API:     http://localhost:${PORT}/api/analytics`);
       console.log(`  📋 Logs API:          http://localhost:${PORT}/api/logs`);
+      console.log(`  🌐 WebSocket:         ws://localhost:${PORT}/ws`);
       console.log(`  💚 Health Check:      http://localhost:${PORT}/health`);
       console.log('═══════════════════════════════════════════════════════');
       console.log('');
@@ -221,21 +237,24 @@ function startServer() {
 }
 
 // Graceful shutdown
-process.on('SIGINT', () => {
-  console.log('\n[Server] Shutting down gracefully...');
-  shutdownLogManager();
-  shutdownHealthCheckManager();
-  closeDatabase();
-  process.exit(0);
-});
+async function gracefulShutdown(signal: string) {
+  console.log(`\n[Server] Received ${signal}, shutting down gracefully...`);
 
-process.on('SIGTERM', () => {
-  console.log('\n[Server] Shutting down gracefully...');
-  shutdownLogManager();
-  shutdownHealthCheckManager();
-  closeDatabase();
-  process.exit(0);
-});
+  try {
+    await shutdownWebSocket();
+    shutdownLogManager();
+    shutdownHealthCheckManager();
+    closeDatabase();
+    console.log('[Server] Shutdown complete');
+    process.exit(0);
+  } catch (error) {
+    console.error('[Server] Error during shutdown:', error);
+    process.exit(1);
+  }
+}
+
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
 
 // Start the server
 startServer();

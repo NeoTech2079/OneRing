@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/
 import { Button } from './ui/Button';
 import { Input } from './ui/Input';
 import { Label } from './ui/Label';
-import type { MCPServer, ServerType } from '@/lib/types';
+import type { MCPServer } from '@/lib/types';
 
 const serverSchema = z.object({
   name: z.string().min(1, 'Name is required').regex(/^[a-zA-Z0-9_-]+$/, 'Name must be alphanumeric with dashes or underscores'),
