@@ -1,0 +1,37 @@
+{
+  "plugins": {
+    "request-logger": {
+      "enabled": true,
+      "priority": 90,
+      "config": {}
+    },
+    "request-timing": {
+      "enabled": true,
+      "priority": 85,
+      "config": {
+        "slowThreshold": 1000
+      }
+    },
+    "prometheus-metrics": {
+      "enabled": false,
+      "priority": 80,
+      "config": {}
+    },
+    "jwt-auth": {
+      "enabled": false,
+      "priority": 95,
+      "config": {
+        "jwtSecret": "${JWT_SECRET}",
+        "publicPaths": ["/health", "/", "/metrics", "/api/plugins"]
+      }
+    },
+    "custom-cors": {
+      "enabled": false,
+      "priority": 100,
+      "config": {
+        "allowedOrigins": ["*"],
+        "allowPatterns": []
+      }
+    }
+  }
+}

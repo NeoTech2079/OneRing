@@ -1,0 +1,9 @@
+{
+  "name": "request-logger",
+  "version": "1.0.0",
+  "description": "Enhanced request/response logging with timing metrics",
+  "author": "OneRing Team",
+  "main": "index.js",
+  "license": "MIT",
+  "requiredConfig": []
+}

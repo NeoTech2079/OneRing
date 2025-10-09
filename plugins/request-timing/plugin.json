@@ -1,0 +1,8 @@
+{
+  "name": "request-timing",
+  "version": "1.0.0",
+  "description": "Adds Server-Timing headers for performance monitoring",
+  "author": "OneRing Team",
+  "main": "index.js",
+  "license": "MIT"
+}

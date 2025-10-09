@@ -10,12 +10,14 @@ import healthRouter from './routes/health';
 import secretsRouter from './routes/secrets';
 import analyticsRouter from './routes/analytics';
 import logsRouter from './routes/logs';
+import pluginsRouter from './routes/plugins';
 import mcpRouter from './mcpHub';
 import { validateEnv } from './config/env';
 import { getHealthCheckManager, shutdownHealthCheckManager } from './healthCheck';
 import { getLogManager, shutdownLogManager } from './logging';
 import { mcpRequestLogger } from './middleware/requestLogger';
 import { initializeWebSocket, shutdownWebSocket } from './websocket';
+import { initializePluginManager, shutdownPluginManager } from './plugins/PluginManager';
 
 // Load environment variables
 dotenv.config();
@@ -106,6 +108,7 @@ app.use('/api/health', healthRouter);
 app.use('/api/secrets', secretsRouter);
 app.use('/api/analytics', analyticsRouter);
 app.use('/api/logs', logsRouter);
+app.use('/api/plugins', pluginsRouter);
 
 // MCP endpoint with request logging
 app.use('/mcp', mcpRequestLogger, mcpRouter);
@@ -181,7 +184,7 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
 });
 
 // Initialize database and start server
-function startServer() {
+async function startServer() {
   try {
     // Initialize database
     initDatabase(config.dbPath);
@@ -189,6 +192,27 @@ function startServer() {
     // Initialize log manager
     getLogManager();
     console.log('[Server] Log manager initialized');
+
+    // Initialize plugin system
+    const pluginManager = initializePluginManager({
+      enabled: config.pluginsEnabled,
+      pluginsDir: config.pluginsDir,
+      hotReload: config.pluginsHotReload,
+      configPath: config.pluginsConfigPath,
+      allowUnsafe: false,
+      maxLoadTime: 5000,
+    });
+
+    await pluginManager.initialize(app, {
+      name: 'OneRing MCP Hub',
+      version: '1.0.0',
+      env: config.nodeEnv,
+    });
+
+    // Apply plugin middleware for beforeRequest hooks
+    if (config.pluginsEnabled) {
+      app.use(pluginManager.getBeforeRequestMiddleware());
+    }
 
     // Initialize health check manager
     const healthCheck = getHealthCheckManager({
@@ -241,6 +265,7 @@ async function gracefulShutdown(signal: string) {
   console.log(`\n[Server] Received ${signal}, shutting down gracefully...`);
 
   try {
+    await shutdownPluginManager();
     await shutdownWebSocket();
     shutdownLogManager();
     shutdownHealthCheckManager();

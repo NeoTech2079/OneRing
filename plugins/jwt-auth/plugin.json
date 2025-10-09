@@ -1,0 +1,9 @@
+{
+  "name": "jwt-auth",
+  "version": "1.0.0",
+  "description": "JWT-based authentication provider for OneRing endpoints",
+  "author": "OneRing Team",
+  "main": "index.js",
+  "license": "MIT",
+  "requiredConfig": ["jwtSecret", "publicPaths"]
+}

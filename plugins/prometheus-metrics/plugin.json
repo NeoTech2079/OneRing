@@ -1,0 +1,8 @@
+{
+  "name": "prometheus-metrics",
+  "version": "1.0.0",
+  "description": "Prometheus metrics exporter with request/response tracking",
+  "author": "OneRing Team",
+  "main": "index.js",
+  "license": "MIT"
+}

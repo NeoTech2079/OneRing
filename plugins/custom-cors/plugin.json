@@ -1,0 +1,8 @@
+{
+  "name": "custom-cors",
+  "version": "1.0.0",
+  "description": "Advanced CORS configuration with dynamic origin validation",
+  "author": "OneRing Team",
+  "main": "index.js",
+  "license": "MIT"
+}

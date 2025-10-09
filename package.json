@@ -28,6 +28,8 @@
     "express": "^5.1.0",
     "express-rate-limit": "^8.1.0",
     "helmet": "^8.1.0",
+    "nodemailer": "^6.9.8",
+    "prom-client": "^15.1.0",
     "ws": "^8.18.3"
   },
   "devDependencies": {
@@ -36,6 +38,7 @@
     "@types/express": "^5.0.3",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.6.2",
+    "@types/nodemailer": "^6.4.14",
     "jest": "^30.2.0",
     "nodemon": "^3.1.10",
     "ts-jest": "^29.4.4",

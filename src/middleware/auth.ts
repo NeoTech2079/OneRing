@@ -1,6 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 
+// Export alias for backwards compatibility
+export const requireAuth = requireAdminToken;
+
 export function requireAdminToken(req: Request, res: Response, next: NextFunction): void {
   const adminToken = process.env.ADMIN_TOKEN;
 

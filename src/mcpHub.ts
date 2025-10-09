@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import * as registry from './registry';
 import { proxyHttpRequest, JSONRPCRequest, JSONRPCResponse } from './httpProxy';
 import { proxyStdioRequest } from './stdioProxy';
+import { getPluginManager } from './plugins/PluginManager';
 
 const router = Router();
 
@@ -209,6 +210,12 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
           },
         });
         return;
+      }
+
+      // Execute afterResponse plugin hooks
+      const pluginManager = getPluginManager();
+      if (pluginManager) {
+        await pluginManager.afterResponse(req, res, toolCallResponse);
       }
 
       res.json(toolCallResponse);

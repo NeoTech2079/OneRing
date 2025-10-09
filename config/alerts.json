@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "description": "OneRing MCP Hub - Default Alert Rules Configuration",
+  "rules": [
+    {
+      "name": "Server Health Check Failure",
+      "description": "Triggers when a server fails health checks consecutively",
+      "type": "health_check_failure",
+      "severity": "error",
+      "enabled": true,
+      "condition": {
+        "operator": "gte",
+        "threshold": 3,
+        "consecutiveFailures": 3
+      },
+      "target": {
+        "serverName": "*"
+      },
+      "channels": [],
+      "cooldownMs": 300000
+    },
+    {
+      "name": "Critical Server Health Failure",
+      "description": "Triggers when a server fails 5 or more consecutive health checks",
+      "type": "health_check_failure",
+      "severity": "critical",
+      "enabled": true,
+      "condition": {
+        "operator": "gte",
+        "threshold": 5,
+        "consecutiveFailures": 5
+      },
+      "target": {
+        "serverName": "*"
+      },
+      "channels": [],
+      "cooldownMs": 600000
+    },
+    {
+      "name": "High Error Rate",
+      "description": "Triggers when error rate exceeds 10% over a 5-minute window",
+      "type": "error_rate",
+      "severity": "warning",
+      "enabled": true,
+      "condition": {
+        "operator": "gt",
+        "threshold": 10,
+        "timeWindowMs": 300000
+      },
+      "target": {
+        "serverName": "*"
+      },
+      "channels": [],
+      "cooldownMs": 300000
+    },
+    {
+      "name": "Critical Error Rate",
+      "description": "Triggers when error rate exceeds 25% over a 5-minute window",
+      "type": "error_rate",
+      "severity": "error",
+      "enabled": true,
+      "condition": {
+        "operator": "gt",
+        "threshold": 25,
+        "timeWindowMs": 300000
+      },
+      "target": {
+        "serverName": "*"
+      },
+      "channels": [],
+      "cooldownMs": 300000
+    },
+    {
+      "name": "Slow Response Time",
+      "description": "Triggers when average response time exceeds 5 seconds",
+      "type": "response_time",
+      "severity": "warning",
+      "enabled": true,
+      "condition": {
+        "operator": "gt",
+        "threshold": 5000,
+        "timeWindowMs": 300000
+      },
+      "target": {
+        "serverName": "*"
+      },
+      "channels": [],
+      "cooldownMs": 600000
+    },
+    {
+      "name": "Very Slow Response Time",
+      "description": "Triggers when average response time exceeds 10 seconds",
+      "type": "response_time",
+      "severity": "error",
+      "enabled": true,
+      "condition": {
+        "operator": "gt",
+        "threshold": 10000,
+        "timeWindowMs": 300000
+      },
+      "target": {
+        "serverName": "*"
+      },
+      "channels": [],
+      "cooldownMs": 600000
+    },
+    {
+      "name": "Plugin Execution Failure",
+      "description": "Triggers when any plugin fails during execution",
+      "type": "plugin_failure",
+      "severity": "warning",
+      "enabled": true,
+      "condition": {
+        "operator": "gte",
+        "threshold": 1
+      },
+      "target": {
+        "plugin": "*"
+      },
+      "channels": [],
+      "cooldownMs": 300000
+    }
+  ],
+  "channels": {
+    "examples": [
+      {
+        "id": "email-ops",
+        "name": "Operations Team Email",
+        "type": "email",
+        "enabled": false,
+        "config": {
+          "smtp": {
+            "host": "smtp.example.com",
+            "port": 587,
+            "secure": false,
+            "auth": {
+              "user": "alerts@example.com",
+              "pass": "${SMTP_PASSWORD}"
+            }
+          },
+          "from": "alerts@example.com",
+          "to": ["ops@example.com"]
+        },
+        "retryAttempts": 3,
+        "retryDelayMs": 1000
+      },
+      {
+        "id": "slack-alerts",
+        "name": "Slack Alerts Channel",
+        "type": "slack",
+        "enabled": false,
+        "config": {
+          "webhookUrl": "${SLACK_WEBHOOK_URL}",
+          "username": "OneRing Alerts",
+          "iconEmoji": ":warning:"
+        },
+        "retryAttempts": 3,
+        "retryDelayMs": 1000
+      },
+      {
+        "id": "discord-alerts",
+        "name": "Discord Alerts Channel",
+        "type": "discord",
+        "enabled": false,
+        "config": {
+          "webhookUrl": "${DISCORD_WEBHOOK_URL}",
+          "username": "OneRing Alerts"
+        },
+        "retryAttempts": 3,
+        "retryDelayMs": 1000
+      },
+      {
+        "id": "webhook-custom",
+        "name": "Custom Webhook",
+        "type": "webhook",
+        "enabled": false,
+        "config": {
+          "url": "https://example.com/api/alerts",
+          "method": "POST",
+          "authType": "bearer",
+          "authToken": "${WEBHOOK_AUTH_TOKEN}"
+        },
+        "retryAttempts": 3,
+        "retryDelayMs": 1000
+      }
+    ]
+  },
+  "notes": [
+    "To use these alert rules, you need to:",
+    "1. Configure notification channels by setting the appropriate environment variables",
+    "2. Update the 'channels' array in each rule with the IDs of your configured channels",
+    "3. Enable the channels you want to use by setting 'enabled: true'",
+    "4. Adjust thresholds and cooldown periods based on your needs",
+    "",
+    "Environment variables needed:",
+    "- SMTP_PASSWORD: Password for SMTP authentication",
+    "- SLACK_WEBHOOK_URL: Slack incoming webhook URL",
+    "- DISCORD_WEBHOOK_URL: Discord webhook URL",
+    "- WEBHOOK_AUTH_TOKEN: Bearer token for custom webhook authentication",
+    "",
+    "Operators supported:",
+    "- gt: greater than",
+    "- gte: greater than or equal",
+    "- lt: less than",
+    "- lte: less than or equal",
+    "- eq: equal",
+    "- neq: not equal",
+    "",
+    "Severity levels (in order of importance):",
+    "- info: Informational alerts",
+    "- warning: Warning alerts that need attention",
+    "- error: Error alerts that require action",
+    "- critical: Critical alerts that require immediate action",
+    "",
+    "Alert types:",
+    "- health_check_failure: Monitors server health check status",
+    "- error_rate: Monitors request error rates",
+    "- response_time: Monitors average response times",
+    "- resource_usage: Monitors resource utilization (CPU, memory, etc.)",
+    "- plugin_failure: Monitors plugin execution failures",
+    "- custom: Custom alert conditions"
+  ]
+}

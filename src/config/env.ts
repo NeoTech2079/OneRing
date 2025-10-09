@@ -7,6 +7,10 @@ interface EnvConfig {
   secretsMasterPassword?: string;
   wsMaxConnectionsPerIP: number;
   wsHeartbeatInterval: number;
+  pluginsEnabled: boolean;
+  pluginsDir: string;
+  pluginsHotReload: boolean;
+  pluginsConfigPath: string;
 }
 
 export function validateEnv(): EnvConfig {
@@ -59,6 +63,16 @@ export function validateEnv(): EnvConfig {
     console.warn('[Config] WARNING: SECRETS_MASTER_PASSWORD not set - secrets management will be disabled');
   }
 
+  // Plugin configuration
+  const pluginsEnabled = process.env.PLUGINS_ENABLED !== 'false';
+  const pluginsDir = process.env.PLUGINS_DIR || './plugins';
+  const pluginsHotReload = process.env.PLUGINS_HOT_RELOAD === 'true';
+  const pluginsConfigPath = process.env.PLUGINS_CONFIG_PATH || './config/plugins.json';
+
+  if (pluginsHotReload && nodeEnv === 'production') {
+    console.warn('[Config] WARNING: PLUGINS_HOT_RELOAD is enabled in production - this is not recommended');
+  }
+
   // Security warnings for production
   if (nodeEnv === 'production') {
     if (allowedOrigins.length === 0) {
@@ -87,6 +101,10 @@ export function validateEnv(): EnvConfig {
     secretsMasterPassword,
     wsMaxConnectionsPerIP,
     wsHeartbeatInterval,
+    pluginsEnabled,
+    pluginsDir,
+    pluginsHotReload,
+    pluginsConfigPath,
   };
 
   console.log('[Config] Environment validated successfully');
@@ -97,6 +115,7 @@ export function validateEnv(): EnvConfig {
   console.log(`[Config] Secrets Management: ${secretsMasterPassword ? 'Enabled' : 'Disabled'}`);
   console.log(`[Config] WebSocket Max Connections/IP: ${config.wsMaxConnectionsPerIP}`);
   console.log(`[Config] WebSocket Heartbeat Interval: ${config.wsHeartbeatInterval}ms`);
+  console.log(`[Config] Plugins: ${pluginsEnabled ? 'Enabled' : 'Disabled'}`);
 
   return config;
 }

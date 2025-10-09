@@ -1,6 +1,9 @@
 import { getDatabase, MCPServer } from './db';
 import { isPrivateIP, validateServerName } from './utils/security';
 
+// Re-export MCPServer type for use in other modules
+export type { MCPServer } from './db';
+
 export interface CreateServerInput {
   name: string;
   type: 'http' | 'stdio';

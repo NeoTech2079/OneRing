@@ -1,7 +1,7 @@
 import WebSocket from 'ws';
 import { Server as HttpServer, createServer } from 'http';
 import express from 'express';
-import { WebSocketManager, WSEvent, AuthMessage, PongMessage } from '../websocket';
+import { WebSocketManager, WSEvent, AuthMessage } from '../websocket';
 import { LogEntry } from '../logging';
 import { HealthStatus } from '../healthCheck';
 import { MCPServer } from '../db';
@@ -120,7 +120,6 @@ describe('WebSocketManager', () => {
     test('should enforce connection limit per IP', (done) => {
       const connections: WebSocket[] = [];
       let connectionsOpened = 0;
-      let limitReached = false;
 
       // Try to open 6 connections (limit is 5)
       for (let i = 0; i < 6; i++) {
@@ -135,7 +134,6 @@ describe('WebSocketManager', () => {
 
         ws.on('close', (code) => {
           if (code === 1008 && connectionsOpened === 5) {
-            limitReached = true;
             // Clean up
             connections.forEach(c => c.close());
             done();
@@ -268,10 +266,10 @@ describe('WebSocketManager', () => {
             name: 'test-server',
             type: 'http',
             url: 'http://example.com',
-            command: null,
-            args: null,
-            env_json: null,
-            enabled: 1,
+            command: undefined,
+            args: undefined,
+            env_json: undefined,
+            enabled: true,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
           };

@@ -3,6 +3,7 @@ import { MCPServer } from './db';
 import { getServer, updateServer, listServers } from './registry';
 import { JSONRPCRequest, proxyHttpRequest } from './httpProxy';
 import { proxyStdioRequest, getServerStatus } from './stdioProxy';
+import { getPluginManager } from './plugins/PluginManager';
 
 export interface HealthStatus {
   serverName: string;
@@ -198,6 +199,18 @@ export class HealthCheckManager extends EventEmitter {
 
     // Emit status update event
     this.safeEmit('healthCheck', status);
+
+    // Execute plugin onHealthCheck hooks
+    const pluginManager = getPluginManager();
+    if (pluginManager) {
+      await pluginManager.onHealthCheck(server, {
+        healthy,
+        responseTime: metadata.responseTime,
+        error: lastError,
+        lastCheck: status.lastCheck,
+        consecutiveFailures,
+      });
+    }
 
     // Broadcast health update via WebSocket
     try {
